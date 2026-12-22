@@ -1,6 +1,6 @@
 # AIBBQ Life probe protocol
 
-Read from the decompiled Android app `com.netknot.barbecue` 1.1.9 (arm64) and 1.2.4 (armv7). They agree except where noted. Partly confirmed on a real `AIBBQLife` on 2026-12-22: see [Tested on a real device](#tested-on-a-real-device). The rest comes only from the apps.
+Read from the decompiled Android app `com.netknot.barbecue` 1.1.9 (arm64) and 1.2.4 (armv7). They agree except where noted. Partly confirmed on a real `AIBBQLife` on 2026-12-22: see [Tested on a real device](#tested-on-a-real-device). The rest comes only from the apps. The app packages are not in this repo: see [how to download them](tools/decompile/README.md#getting-the-app).
 
 ## Connecting
 
@@ -87,7 +87,7 @@ df b5 63 97 86 aa 09 2a fa 61 5e f2 39 d5 b3 3a
 39 13 45 29 d5 6d 65 8d 89 67 a7 f6 4e f7 24 a0
 ```
 
-These bytes may be unique to the device. In the hot water capture, `c2f1`, `c2f2` and `c2f4` were each read 85 times and never changed while the probe went from 17 to 79 °C and back to 22 °C, so none is a live temperature or signal reading. With mostly writable characteristics and a fixed 64-byte value, the service could be for firmware updates, authentication or factory setup, but that is a guess.
+These bytes may be unique to the device. In the hot water capture, `c2f1`, `c2f2` and `c2f4` were each read 85 times and never changed while the probe went from 17 to 79 °C and back to 22 °C, so none is a live temperature or signal reading. With mostly writable characteristics and a fixed 64-byte value, the service could be for firmware updates, authentication or factory setup, but that is a guess. The Android app never uses it.
 
 The captures are in `tools/captures/`, one notification per line: `t` (Unix time), `uuid` and `hex`. The hot water capture also has `src`: `notify`, or `read` for characteristics that were read every few seconds. The ids are replaced: `02:00:00:00:00:01` is the box and `02:00:00:00:00:02` is the probe. Nothing else is changed.
 
@@ -116,19 +116,29 @@ Once a second, and only from 30 °C upwards, it draws a straight line through th
 
 It ignores changes of 5 seconds or less, counts down between readings, and shows 0 if the temperature drops. It does not use ambient temperature, the type of meat or carry-over cooking.
 
-## Firmware
+## Accuracy
 
-Nothing here has been tried.
+We work with what the probe sends, and do not plan to open or modify it.
 
-- No way to read the firmware over Bluetooth has been found. The realistic route is to open the box, identify the chip and try its debug pins, which may be locked.
-- Writing would need an update protocol and an image. The `3345c2f0` service might be an updater, but a web search for its UUID found nothing. Do not send it trial writes: a bad one could permanently break the device.
-- Next clue: check whether the vendor app refers to `3345c2f0`. The unpacked app used for these notes is gone, so it needs downloading again (see `tools/decompile/README.md`).
+- Readings are whole degrees Celsius. Do not show decimals. Whether the probe rounds or truncates is unknown, so allow for up to 1 °C of error from this alone.
+- The only comparison so far is the hot water one above: both read 78 to 79 °C, but the other thermometer's accuracy is unknown. No correction is applied, because there is no trusted reference to base one on.
+- Changes of 1 °C are the smallest visible step, so rates and time estimates need several steps to be meaningful.
+
+## Firmware updates
+
+Closed: the Android app has no firmware updater. Checked on 2026-12-22 in 1.0.8, 1.1.6, 1.1.9, 1.2.1, 1.2.2 and 1.2.4.
+
+- None of them contains the `3345c2f0` UUID, a firmware image or a known update library. The same search does find `B114` and `F3F1`.
+- In 1.1.9 and 1.2.4, the app's own code has one Bluetooth write function, which only sends the commands listed above.
+- The iOS app was not checked.
+
+Do not send trial writes to `3345c2f0`: a bad one could permanently break the device, and there is no image to restore.
 
 ## Unknowns
 
 - How temperatures below 0 °C are sent. The app treats every value as unsigned.
 - Which frame types models other than `AIBBQLife` send. Type `10` only has 1 °C resolution.
 - When connection frames (`02`, `20`) are sent. None arrived in the captures, but the probe was not docked or undocked during one.
-- Accuracy against a trusted reference, and behaviour above 79 °C.
+- Behaviour above 79 °C.
 - Whether commands work. None have been sent to a real device. Setting a target was skipped because this box has no display or alarm to show the result.
 - Whether `<id>` in the `D1` target command is the probe's id or the box's.

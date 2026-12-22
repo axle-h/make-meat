@@ -1,3 +1,6 @@
 __pycache__/
 *.jsonl
 !tools/captures/*.jsonl
+/apk/
+*.apk
+*.xapk
