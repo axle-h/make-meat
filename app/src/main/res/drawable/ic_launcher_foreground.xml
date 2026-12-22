@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A happy steak, in the flat style of the other MAKE icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+  <!-- Side of the steak -->
+  <path android:fillColor="#9E1F3D" android:pathData="M39,39C52,31 73,35 79,48C84,59 77,71 66,73C60,74 58,78 52,82C43,88 30,83 28,71C26,59 29,45 39,39Z" />
+  <!-- Fat -->
+  <path android:fillColor="#FFE9D6" android:pathData="M39,33C52,25 73,29 79,42C84,53 77,65 66,67C60,68 58,72 52,76C43,82 30,77 28,65C26,53 29,39 39,33Z" />
+  <!-- Meat -->
+  <path android:fillColor="#FF5A6E" android:pathData="M41.5,37C52,30.500 69.500,33.500 74.800,44C78.500,52.500 73.500,61.500 64.500,63C57.500,64.200 55,68.500 49.800,72C42.800,76.500 33.500,73 32,64C30.500,54 33,42 41.500,37Z" />
+  <path android:fillColor="#FF7E8B" android:pathData="M41.5,37C52,30.500 69.500,33.500 74.800,44C75.800,46.300 76.200,48.600 76.100,50.800C70,39.500 53,37.500 43,43.500C35,48.500 32,57 32,64C30.500,54 33,42 41.500,37Z" />
+  <!-- Bone -->
+  <path android:fillColor="#FFE9D6" android:pathData="M63,41.500a4.500,4.500 0,1 0,0.010 0Z" />
+  <path android:fillColor="#F3C9AE" android:pathData="M63,43.700a2.300,2.300 0,1 0,0.010 0Z" />
+  <!-- Face -->
+  <path android:strokeColor="#4A1024" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M39,56C39.500,53.800 42.500,53.800 43,56M52,56C52.500,53.800 55.500,53.800 56,56M45,58.500C45.500,61 49.500,61 50,58.500" />
+  <path android:fillColor="#FFB3BC" android:pathData="M37.500,58.500a2.200,1.600 0,1 0,0.010 0ZM57.500,58.500a2.200,1.600 0,1 0,0.010 0Z" />
+</vector>

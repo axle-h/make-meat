@@ -4,3 +4,12 @@ __pycache__/
 /apk/
 *.apk
 *.xapk
+
+# Android
+.gradle/
+build/
+.kotlin/
+.idea/
+local.properties
+*.keystore
+*.jks

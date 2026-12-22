@@ -1,4 +1,4 @@
-# Open Meat: Android app plan
+# MAKE Meat: Android app plan
 
 A personal app for one `AIBBQLife` probe and a Pixel 10 Pro, with alerts and live progress on a Pixel Watch 4. It reads the probe, runs a cooking session from oven to table, estimates when to take the meat out, and records everything so the estimates can improve. The probe protocol is in [PROTOCOL.md](PROTOCOL.md).
 
@@ -182,12 +182,26 @@ Agreed with Alex on 2026-12-22:
 
 ## Status
 
-Nothing is built yet. Next is step 1, live reading. Build it on the emulator first, with the replay source playing `tools/captures/` as the probe. No phone or probe is needed to carry on through the steps.
+Built on 2026-12-22 and tested on the emulator: steps 1, 2 and 4 to 8, for everything that needs no real hardware. Next is step 3, real cooks, and the checks below.
 
-The watch reports Android 17, the version Wear OS 7 is based on, so it should be able to show Live Updates. We assume ours are copied to it.
+Tested on the emulator with replayed captures and simulated cooks: a whole cook, alerts and their buttons, putting meat back, killing the app and rebooting mid-cook, sharing, undo, dark theme and large text. Android accepts the progress notification as a Live Update.
 
 Not yet checked on real devices (needs debugging on the phone, and the probe out of its box and not connected to anything else):
 
-- Bluetooth: finding, connecting, reconnecting, range through a closed oven door
+- Bluetooth, which has only been compiled: finding, connecting, reconnecting, range through a closed oven door
 - Recording for 3 hours with the screen off
-- Alerts, their buttons and live progress on the watch
+- Alerts, their buttons and live progress on the watch. It reports Android 17, the version Wear OS 7 is based on, so it should show Live Updates.
+- Estimates on real meat
+
+Settled while building:
+
+- **Evaporation.** With it in the model, simulated carry-over is mostly 1 to 5 °C, not 24 °C. On 32 simulated cooks the median error 70% of the way through was under a minute. Do not expect that from real meat: the simulation uses the same physics as the model.
+- **Hold time** uses the longer time of the cooler FSA point, not a value between points, so it never claims more than the source.
+- **Silence** counts towards the hold time for only 3 minutes, because a dead probe is also silent.
+- **A sudden jump** (over 6 °C in 30 seconds) means the probe has slipped out. Nothing counts as safe until the user confirms it is in place.
+- **A probe that starts hot**, for example from washing, does not count: the first 5 minutes are ignored, and a reading below 40 °C in the oven clears the hold time.
+- **Doneness** targets come from Aliza Green, *Field Guide to Meat* (2005), as tabulated on [Wikipedia](https://en.wikipedia.org/wiki/Doneness).
+- **Veal, venison, rabbit and fish** are not given temperatures in the UK advice, so they use the cooked-through rule.
+- The US chart refused automated reading on 2026-12-22, so its figures are the ones checked when this plan was agreed.
+
+A release build needs a signing key kept outside the repo: see `app/build.gradle.kts`.

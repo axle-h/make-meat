@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The dark blue behind the MAKE Movies popcorn. -->
+  <color name="icon_background">#2A428C</color>
+</resources>
