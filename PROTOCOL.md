@@ -42,7 +42,7 @@ In a `21` frame, index 0 is the charging box, and only its battery value is used
 
 ## Tested on a real device
 
-One `AIBBQLife`, only reading and subscribing, never writing. Three captures, the first two made with `tools/probe.py log` and the last with a one-off script that also re-read characteristics:
+One `AIBBQLife` (one probe; the box has a single LED, no display or alarm), only reading and subscribing, never writing. Three captures, the first two made with `tools/probe.py log` and the last with `tools/watch.py`, which also re-reads characteristics:
 
 - `aibbqlife-docked.jsonl`: 40 seconds with the probe still in the box
 - `aibbqlife-undocked.jsonl`: 50 seconds with the probe out and held in a hand
@@ -61,7 +61,7 @@ Observed:
 - Temperature is in whole degrees (17 to 79 °C seen). There is one temperature per probe, and no ambient temperature.
 - In hot water, the probe read 78 to 79 °C and a second thermometer of unknown accuracy also read 78 to 79 °C.
 - Battery values are multiples of 10 and jump back and forth: the box between 80 and 90, the probe between 60 and 80 within 40 seconds. The probe had read 100 about 7 minutes earlier. Smooth them before display.
-- Reading `F3F1` gave `00`, `10` or `0b`. In the hot water capture it stayed at `0b` from 8 seconds in, so it does not follow temperature. The meaning is unknown.
+- Reading `F3F1` gave `00`, `10` or `0b`. In the hot water capture it stayed at `0b` from 8 seconds in, so it does not follow temperature. The meaning is unknown. `0b` is also the first byte of `c2f4`, which the script reads in the same loop, so it may just be leftover data from another read.
 
 Full UUIDs:
 
@@ -116,10 +116,19 @@ Once a second, and only from 30 °C upwards, it draws a straight line through th
 
 It ignores changes of 5 seconds or less, counts down between readings, and shows 0 if the temperature drops. It does not use ambient temperature, the type of meat or carry-over cooking.
 
+## Firmware
+
+Nothing here has been tried.
+
+- No way to read the firmware over Bluetooth has been found. The realistic route is to open the box, identify the chip and try its debug pins, which may be locked.
+- Writing would need an update protocol and an image. The `3345c2f0` service might be an updater, but a web search for its UUID found nothing. Do not send it trial writes: a bad one could permanently break the device.
+- Next clue: check whether the vendor app refers to `3345c2f0`. The unpacked app used for these notes is gone, so it needs downloading again (see `tools/decompile/README.md`).
+
 ## Unknowns
 
 - How temperatures below 0 °C are sent. The app treats every value as unsigned.
 - Which frame types models other than `AIBBQLife` send. Type `10` only has 1 °C resolution.
 - When connection frames (`02`, `20`) are sent. None arrived in the captures, but the probe was not docked or undocked during one.
 - Accuracy against a trusted reference, and behaviour above 79 °C.
-- Whether commands work. None have been sent to a real device.
+- Whether commands work. None have been sent to a real device. Setting a target was skipped because this box has no display or alarm to show the result.
+- Whether `<id>` in the `D1` target command is the probe's id or the box's.
