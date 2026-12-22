@@ -105,7 +105,7 @@ The watch shows copies of phone notifications, with one catch: Android [does not
 | Ongoing Live Update | Temperature, stage and time left on the lock screen | [Can be copied](https://developer.android.com/training/wearables/notifications/live-updates) on Wear OS 7 or later |
 | Alerts | Take out, put back, ready, overshooting, probe lost, low battery | Copied automatically |
 
-Live progress on the watch is wanted. Wear OS 7 has been [rolling out to the Pixel Watch 4](https://www.engadget.com/2195052/wear-os-7-comes-to-pixel-watches/) since June 2026, but Google's documentation says copying Live Updates is not guaranteed. So test it on the real watch in step 2, before building on it. If it does not appear, add a small watch app that shows the same progress. Avoid `MetricStyle`, which loses its numbers on the watch, and update only when something visible changes, because frequent updates may be hidden to save battery.
+Live progress on the watch is wanted. Wear OS 7 has been [rolling out to the Pixel Watch 4](https://www.engadget.com/2195052/wear-os-7-comes-to-pixel-watches/) since June 2026, but Google's documentation says copying Live Updates is not guaranteed. We assume it works and build on it. If it turns out not to, add a small watch app that shows the same progress. Avoid `MetricStyle`, which loses its numbers on the watch, and update only when something visible changes, because frequent updates may be hidden to save battery.
 
 Alerts put the action first ("Take the turkey out"), stay short, and have a button such as "It's out" that works from the watch. An unanswered take-out or put-back alert repeats.
 
@@ -143,10 +143,10 @@ Restarting the phone or the app mid-cook must resume the session.
 
 ## Order of work
 
-Each step ends with something that can be tried.
+Each step ends with something that can be tried. Build and test every step on the emulator with replayed captures and simulated cooks. Checks that need the phone, watch or real probe do not hold up the next step: list them under [Status](#status) as not yet checked, and fix what fails later.
 
-1. **Live reading.** Project, decoder tested on the existing captures, connect, temperature and battery. *Check: matches `tools/probe.py` on the real probe.*
-2. **Recording and sharing.** Service, database, start and stop, curve, export. The service's notification is a Live Update from the start. *Check: a 3 hour run with the screen off has no unexplained gaps, and we know whether live progress reaches the watch.*
+1. **Live reading.** Project, decoder tested on the existing captures, connect, temperature and battery. Built on the emulator with replayed captures. *Check: matches `tools/probe.py` on the real probe, using the phone.*
+2. **Recording and sharing.** Service, database, start and stop, curve, export. The service's notification is a Live Update from the start. *Check: a 3 hour run with the screen off has no unexplained gaps, and live progress shows on the watch.*
 3. **Real data.** Use step 2 for ordinary cooks while the rest is built. This tests the model on something real, and oven range early.
 4. **Safe temperatures.** Data, hold time, the reference screen. *Check: tests for every row and every floor.*
 5. **Sessions and alerts.** All stages, doneness, phone and watch, using measured temperatures only. *Check: every alert arrives on the watch and its button works.*
@@ -178,9 +178,16 @@ Agreed with Alex on 2026-12-22:
 - The probe is rated for the oven temperatures used.
 - The watch is a Pixel Watch 4, and live cooking progress should show on it.
 - The licence is MIT.
+- Assume Bluetooth, long recordings and live progress on the watch work on the real devices, and fix them afterwards if not.
 
 ## Status
 
-Nothing is built yet. Next is step 1, live reading. It needs the phone connected with debugging on, and the probe out of its box and not connected to anything else.
+Nothing is built yet. Next is step 1, live reading. Build it on the emulator first, with the replay source playing `tools/captures/` as the probe. No phone or probe is needed to carry on through the steps.
 
-The watch reports Android 17, the version Wear OS 7 is based on, so it should be able to show Live Updates. Whether ours are copied to it is tested in step 2.
+The watch reports Android 17, the version Wear OS 7 is based on, so it should be able to show Live Updates. We assume ours are copied to it.
+
+Not yet checked on real devices (needs debugging on the phone, and the probe out of its box and not connected to anything else):
+
+- Bluetooth: finding, connecting, reconnecting, range through a closed oven door
+- Recording for 3 hours with the screen off
+- Alerts, their buttons and live progress on the watch
