@@ -40,6 +40,31 @@ In a `21` frame, index 0 is the charging box, and only its battery value is used
 
 `tools/probe.py` sends none of these.
 
+## Models
+
+From the names, pictures and probe counts in the app.
+
+| Advertised name | Device | App shows ambient temperature |
+|-----------------|--------|-------------------------------|
+| `A1`, `A5` | Single probe | yes |
+| `A7` | Wooden box, two probes | yes |
+| `A8` | Wooden box, four probes | yes |
+| `Q1` | Grey and red box, one probe | yes |
+| `Q2` | Grey and red box, two probes | yes |
+| `AIBBQLife2`, `AIBBQLife-A7` | Wooden box, two probes | no |
+| `AIBBQLife4` | Wooden box, four probes | no |
+| `AIBBQ`, `AIBBQLife`, `aiprober` | Shown with a generic box picture | no |
+
+"No" means the app has no ambient display for that name. The device might still send it.
+
+## How the app estimates remaining time
+
+Once a second, and only from 30 °C upwards, it draws a straight line through the latest reading and the last one it rose from:
+
+`remaining = (target - temp) * (seconds between the readings) / (temp - previous temp)`
+
+It ignores changes of 5 seconds or less, counts down between readings, and shows 0 if the temperature drops. It does not use ambient temperature, the type of meat or carry-over cooking.
+
 ## Unknowns
 
 - How temperatures below 0 °C are sent. The app treats every value as unsigned.
