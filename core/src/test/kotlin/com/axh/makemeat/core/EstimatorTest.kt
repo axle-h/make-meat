@@ -105,6 +105,32 @@ class EstimatorTest {
     assertTrue(trials.map { it.carry }.sorted().let { it[it.size / 2] } in 2.0..8.0)
   }
 
+  @Test fun `the notification counts down to taking it out and to eating it`() {
+    val beef = beef()
+    for (setup in listOf(beef, CookSetup("chicken-whole", 1600, 74, null, 180), CookSetup("pork-joint", 2500, 74, null, 180))) {
+      val c = CookRunner(setup)
+      val said = ArrayList<Triple<Long, Stage, Int>>()
+      c.runUntil {
+        if (c.now > c.start) {
+          val left = Wording.minutesLeft(c.last)
+          if (left != null) {
+            said += Triple(c.now, c.last.stage, left)
+            assertTrue(Wording.title(setup, c.last), Wording.title(setup, c.last).matches(Regex("\\d+ °C · (\\d+ min|\\d+ h( \\d+)?)")))
+          }
+          assertTrue(Wording.chip(c.last), Wording.chip(c.last).length <= 7)
+        }
+        c.record.steps.any { it.step == Step.READY }
+      }
+      val out = c.record.steps.first { it.step == Step.OUT }.wall
+      val ready = c.record.steps.first { it.step == Step.READY }.wall
+      for ((stage, end) in listOf(Stage.HEATING to out, Stage.RESTING to ready)) {
+        val errors = said.filter { it.second == stage && end - it.first < 30 * 60_000 }.map { abs(it.third - (end - it.first) / 60_000.0) }.sorted()
+        println("${setup.cutId} $stage: rest ${(ready - out) / 60_000} min, ${errors.size} times shown, median error ${errors.getOrNull(errors.size / 2)}")
+        if (end - out > 6 * 60_000 || stage == Stage.HEATING) assertTrue("${setup.cutId} $stage", errors.isNotEmpty() && errors[errors.size / 2] < 6)
+      }
+    }
+  }
+
   @Test fun `says to put it back when it was taken out too early`() {
     val c = CookRunner(beef(), follow = false)
     c.runUntil { c.now > c.start && c.last.current == 45.0 }

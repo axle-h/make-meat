@@ -54,6 +54,37 @@ object Wording {
     }
   }
 
+  /** Likely minutes until the user has to do something: take it out, or eat it once rested. Null if unknown. */
+  fun minutesLeft(a: Assessment): Int? {
+    val at = when {
+      a.stage == Stage.HEATING && !a.takeOut -> a.estimate?.takeIf { it.useful }?.takeOut
+      a.stage == Stage.RESTING && a.putBackMinutes == null && !a.overshooting -> a.estimate?.ready
+      else -> null
+    } ?: return null
+    return max(round(max(0L, at - a.now) / 60_000.0), 1)
+  }
+
+  /** The notification title, on the phone and the watch. The time has no label, to stay short. */
+  fun title(setup: CookSetup, a: Assessment): String {
+    val lost = a.timeline.lostSince != null
+    val left = minutesLeft(a)?.takeIf { !lost }
+    return "${if (lost) "Probe lost" else degrees(a.current)} · ${left?.let(::duration) ?: headline(setup, a)}"
+  }
+
+  /** The same for the status bar, where only about 7 letters fit. */
+  fun chip(a: Assessment): String {
+    if (a.timeline.lostSince != null) return "Lost"
+    val now = a.current?.let { "${it.roundToInt()}°" } ?: return "–"
+    val minutes = minutesLeft(a)
+    val halves = ((minutes ?: 0) / 30.0).roundToInt()
+    return when {
+      a.takeOut || a.putBackMinutes != null -> "$now Now"
+      minutes == null -> now
+      minutes < 60 -> "$now ${minutes}m"
+      else -> "$now ${halves / 2}${if (halves % 2 == 1) "½" else ""}h"
+    }
+  }
+
   /** Nearest 5 minutes when it is far off, because anything finer would be a false promise. */
   private fun round(minutes: Double) = if (minutes > 20) (minutes / 5).roundToInt() * 5 else minutes.roundToInt()
 

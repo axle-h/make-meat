@@ -21,6 +21,8 @@ data class Estimate(
   /** Chance that taking it out now, or leaving it out, meets the target and any hold time. */
   val chanceDone: Double,
   val putBackMinutes: Int? = null,
+  /** While resting: when it should be ready to eat. Null if it looks more likely to need the oven again. */
+  val ready: Long? = null,
   val fit: Fit,
 ) {
   /** The range is narrow enough to be worth showing. */
@@ -66,10 +68,12 @@ class Estimator(private val lessons: List<Lesson> = emptyList()) {
         .map { (m, r) -> if (outlook.done(r)) 0.0 else outlook.ovenSeconds(m) ?: MAX_AHEAD_S }
         .sorted()
       val minutes = ceil(putBack.at(0.6) / 60).toInt()
+      val waits = rests.filter { outlook.done(it) }.map { it.readySeconds }.sorted()
       return Estimate(
         now, session.stage, null, null, null,
         peaks.at(0.1), peaks.at(0.5), peaks.at(0.9), chance,
-        minutes.takeIf { chance < 0.5 && it > 0 && it < MAX_AHEAD_S / 60 }?.coerceAtLeast(3), fit,
+        minutes.takeIf { chance < 0.5 && it > 0 && it < MAX_AHEAD_S / 60 }?.coerceAtLeast(3),
+        if (chance >= 0.5) now + (waits.at(0.5) * 1000).toLong() else null, fit,
       )
     }
 
@@ -84,7 +88,7 @@ class Estimator(private val lessons: List<Lesson> = emptyList()) {
     fun time(seconds: Double) = (now + seconds * 1000).toLong().takeIf { reachable }
     return Estimate(
       now, session.stage, time(low), time(middle), time(high),
-      peaks.at(0.1), peaks.at(0.5), peaks.at(0.9), chance, null, fit,
+      peaks.at(0.1), peaks.at(0.5), peaks.at(0.9), chance, null, null, fit,
     )
   }
 
@@ -104,7 +108,7 @@ class Estimator(private val lessons: List<Lesson> = emptyList()) {
   }
 
   private class Member(val p: HeatParameters, val profile: DoubleArray, val offset: Double)
-  private class Rest(val peak: Double, val hold: Double)
+  private class Rest(val peak: Double, val hold: Double, val readySeconds: Double)
 
   private class Outlook(val setup: CookSetup, val carryLimit: Double, val hold: Double, val current: Double) {
     private val meat = Meat(setup.cut.shape, 0.0)
@@ -118,15 +122,20 @@ class Estimator(private val lessons: List<Lesson> = emptyList()) {
       val hold = HoldTime().apply { add(100.0, holdSoFar * SafetyRules.fsa.last().seconds) }
       var peak = from
       var peakAge = 0
+      var peakSeconds = 0.0
+      var ready: Double? = null
       var steps = 0
       while (steps++ < 400 && peakAge < 40) {
         meat.step(step, m.p, false, 0.0)
         val c = min(meat.core + m.offset, from + carryLimit)
         // Predict what the probe will show, which is a whole number.
-        hold.add(Math.round(c).toDouble(), step)
-        if (c > peak + 0.01) { peak = c; peakAge = 0 } else peakAge++
+        val shown = Math.round(c).toDouble()
+        hold.add(shown, step)
+        if (c > peak + 0.01) { peak = c; peakAge = 0; peakSeconds = steps * step } else peakAge++
+        if (ready == null && maxOf(shown, from) >= setup.targetC && hold.fraction >= 1.0) ready = steps * step
       }
-      return Rest(peak, hold.fraction)
+      // Just short of the target counts once the temperature has levelled off.
+      return Rest(peak, hold.fraction, ready ?: (peakSeconds + Advisor.LEVEL_MS / 1000))
     }
 
     /** The shortest further time in the oven after which resting finishes the job, or null if too long. */

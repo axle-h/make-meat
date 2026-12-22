@@ -186,11 +186,20 @@ Built on 2026-12-22 and tested on the emulator: steps 1, 2 and 4 to 8, for every
 
 Tested on the emulator with replayed captures and simulated cooks: a whole cook, alerts and their buttons, putting meat back, killing the app and rebooting mid-cook, sharing, undo, dark theme and large text. Android accepts the progress notification as a Live Update.
 
+Checked on a Pixel 10 Pro (Android 17) with the real probe on 2026-12-22: permissions, finding the box, connecting, battery levels, and the temperature following a warm hand from 18 to 29 °C, and reconnecting by itself after the phone's Bluetooth was turned off and on. The app did not find the box until the probe was taken out, probably because the box was asleep. In 6 minutes locked and unplugged, moving the probe between hand, table, cold and hot water, it saved 113 readings with no gap over 16 seconds, and all three dips in hot water raised the slipped-probe alert within 4 seconds of the rise.
+
+Found on the same day:
+
+- **Live progress did not show on the watch. Fixed in 1.0.1.** The Cooking progress channel had low importance, and the Pixel Watch app skips those (`filtered for reasons: [SILENT_NOTIFICATION]` in its log). It now has normal importance with no sound or vibration, on a new channel because Android ignores a raised importance on an existing one. A test Live Update appeared on the watch, and in a simulated cook all 67 updates were sent to it.
+- **The watch app's settings list limits for live updates**: progress changes of 5%, 5 seconds apart, and 40 updates per notification. They did not stop anything being sent in that cook, so the app does not hold updates back. A whole cook posts 90 to 210. If the watch falls behind in a long cook, post less often.
+- **The notification shows the time until the next action**, without a label, on the phone and the watch: until it should come out, then until it should be ready to eat (`47 °C · 9 min`). In simulated cooks the median error in the last 30 minutes was at most 1.5 minutes. It is only a prediction, so Ready still waits for the measured temperature and hold time.
+- **Alerts made no sound or vibration on the phone.** Not a bug in the app: the Pixel Watch app mutes the phone's notifications, and Android logged each alert as muted for that reason.
+
 Not yet checked on real devices (needs debugging on the phone, and the probe out of its box and not connected to anything else):
 
-- Bluetooth, which has only been compiled: finding, connecting, reconnecting, range through a closed oven door
-- Recording for 3 hours with the screen off
-- Alerts, their buttons and live progress on the watch. It reports Android 17, the version Wear OS 7 is based on, so it should show Live Updates.
+- Range through a closed oven door, and reconnecting after going out of range
+- Recording for 3 hours with the screen off (6 minutes worked)
+- Alert buttons on the watch (a test alert arrived)
 - Estimates on real meat
 
 Settled while building:
@@ -204,4 +213,4 @@ Settled while building:
 - **Veal, venison, rabbit and fish** are not given temperatures in the UK advice, so they use the cooked-through rule.
 - The US chart refused automated reading on 2026-12-22, so its figures are the ones checked when this plan was agreed.
 
-A release build needs a signing key kept outside the repo: see `app/build.gradle.kts`.
+The release key is `~/keys/make-meat.jks`, outside the repo, with its passwords in the `makeMeat*` properties in `~/.gradle/gradle.properties`. Keep it and back it up: Android will not install an update signed with another key. Raise `versionCode` for every version installed.

@@ -26,7 +26,15 @@ class Notifications(private val context: Context) {
   private val manager = context.getSystemService(NotificationManager::class.java)
 
   init {
-    manager.createNotificationChannel(NotificationChannel(PROGRESS, "Cooking progress", NotificationManager.IMPORTANCE_LOW))
+    // Quiet, but not low importance: the watch skips those. Android keeps the importance a channel was
+    // first given, so this replaces the first version's low one.
+    manager.deleteNotificationChannel("progress")
+    manager.createNotificationChannel(
+      NotificationChannel(PROGRESS, "Cooking progress", NotificationManager.IMPORTANCE_DEFAULT).apply {
+        setSound(null, null)
+        enableVibration(false)
+      },
+    )
     manager.createNotificationChannel(
       NotificationChannel(ALERTS, "Cooking alerts", NotificationManager.IMPORTANCE_HIGH).apply {
         description = "When to take the meat out, put it back or eat it"
@@ -45,11 +53,10 @@ class Notifications(private val context: Context) {
     val start = a.timeline.samples.firstOrNull { it.at >= (a.session.startedAt ?: 0) }?.celsius ?: 0.0
     val now = a.current
     val percent = if (now == null) 0 else ((now - start) / (setup.targetC - start).coerceAtLeast(1.0) * 100).roundToInt().coerceIn(0, 100)
-    val lost = a.timeline.lostSince != null
     return Progress(
-      title = "${if (lost) "Probe lost" else Wording.degrees(now)} · ${Wording.headline(setup, a)}",
+      title = Wording.title(setup, a),
       text = "${setup.cut.label} · ${a.stage.label} · target ${setup.targetC} °C",
-      short = if (lost) "Lost" else now?.let { "${it.roundToInt()}°" } ?: "–",
+      short = Wording.chip(a),
       percent = percent,
       stage = a.stage,
     )
@@ -125,7 +132,7 @@ class Notifications(private val context: Context) {
   }
 
   companion object {
-    private const val PROGRESS = "progress"
+    private const val PROGRESS = "live"
     private const val ALERTS = "alerts"
     const val PROGRESS_ID = 1
     private const val RESUME_ID = 2

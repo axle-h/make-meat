@@ -99,7 +99,7 @@ object Advisor {
   }
 
   private const val STALE_MS = 5 * 60_000L
-  private const val LEVEL_MS = 10 * 60_000L
+  internal const val LEVEL_MS = 10 * 60_000L
   private const val SETTLE_MS = 4 * 60_000L
 }
 

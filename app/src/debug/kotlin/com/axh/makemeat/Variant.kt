@@ -3,10 +3,15 @@ package com.axh.makemeat
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import com.axh.makemeat.core.CookSetup
+import com.axh.makemeat.core.Cuts
+import com.axh.makemeat.core.Doneness
 import com.axh.makemeat.core.Export
 import com.axh.makemeat.core.Protocol
 import com.axh.makemeat.core.SimulatedCook
+import com.axh.makemeat.core.Step
 import com.axh.makemeat.core.StepRecord
+import com.axh.makemeat.core.StepSource
 import com.axh.makemeat.probe.AppClock
 import com.axh.makemeat.probe.BleProbe
 import com.axh.makemeat.probe.DeviceClock
@@ -28,6 +33,8 @@ import kotlinx.coroutines.launch
  *   adb shell am start -n com.axh.makemeat.debug/com.axh.makemeat.MainActivity --es probe simulated --ei speed 60
  *
  * `probe` is `real`, `simulated` or the name of a file in tools/captures without its ending.
+ * `--es cook beef-joint` then starts a cook of that cut and `--es cook out` or another [Step] moves it on,
+ * for checking notifications with the phone locked.
  */
 object Variant {
   private const val PREFS = "replay"
@@ -59,6 +66,12 @@ object Variant {
   }
 
   fun handle(activity: Activity, intent: Intent) {
+    intent.getStringExtra("cook")?.let {
+      val step = Step.entries.firstOrNull { s -> s.name.equals(it, ignoreCase = true) }
+      if (step != null) { activity.app.cooks.step(step, StepSource.TAPPED); return }
+      val cut = Cuts.byId(it)
+      activity.app.cooks.start(CookSetup(cut.id, cut.defaultGrams, if (cut.mayBePink) 57 else 74, if (cut.mayBePink) Doneness.MEDIUM_RARE else null, cut.defaultOvenC))
+    }
     val probe = intent.getStringExtra("probe") ?: return
     val speed = intent.getIntExtra("speed", 1)
     if (probe != name(activity) || speed != prefs(activity).getInt("speed", 1)) choose(activity, probe, speed)
