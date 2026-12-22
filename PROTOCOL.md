@@ -1,6 +1,6 @@
 # AIBBQ Life probe protocol
 
-Read from the decompiled Android app `com.netknot.barbecue` 1.1.9 (arm64) and 1.2.4 (armv7). They agree except where noted. **Not yet confirmed against a real probe.**
+Read from the decompiled Android app `com.netknot.barbecue` 1.1.9 (arm64) and 1.2.4 (armv7). They agree except where noted. Partly confirmed on a real `AIBBQLife` on 2026-12-22: see [Tested on a real device](#tested-on-a-real-device). The rest comes only from the apps.
 
 ## Connecting
 
@@ -9,7 +9,7 @@ Read from the decompiled Android app `com.netknot.barbecue` 1.1.9 (arm64) and 1.
 3. Find the service whose UUID contains `B114`.
 4. Subscribe to the characteristic containing `F3F2`. Readings arrive as notifications.
 5. Commands are written to the characteristic containing `F3F1`.
-6. 1.2.4 only: 5 seconds after finding `F3F1`, the app sends its display unit (see below). It subscribes without waiting for this, and 1.1.9 never sends it, so it is probably not needed to get readings.
+6. 1.2.4 only: 5 seconds after finding `F3F1`, the app sends its display unit (see below). It subscribes without waiting for this, and 1.1.9 never sends it, and a real `AIBBQLife` sent readings without it.
 
 ## Frames
 
@@ -40,6 +40,57 @@ In a `21` frame, index 0 is the charging box, and only its battery value is used
 
 `tools/probe.py` sends none of these.
 
+## Tested on a real device
+
+One `AIBBQLife`, only reading and subscribing, never writing. Three captures, the first two made with `tools/probe.py log` and the last with a one-off script that also re-read characteristics:
+
+- `aibbqlife-docked.jsonl`: 40 seconds with the probe still in the box
+- `aibbqlife-undocked.jsonl`: 50 seconds with the probe out and held in a hand
+- `aibbqlife-hot-water.jsonl`: 6 minutes in room air, then hot water, then cooling in air
+
+Confirmed:
+
+- The name, the `B114` service, and the `F3F2` and `F3F1` characteristics. No pairing, login or command was needed.
+- Frame types `01`, `10` and `11`. No other type arrived.
+- You connect to the charging box, which relays the probe. The id in `01` frames is the box's Bluetooth address. `10` and `11` frames carry a different id, the probe's own.
+
+Observed:
+
+- With the probe still in the box, only `01` arrived. With it out, `10` and `11` arrived as well.
+- Just after connecting, the current values arrive, each sent twice. After that, every frame carried a changed value, with gaps between temperatures of up to 36 seconds, so silence does not mean the probe is lost. While heating or cooling quickly, a temperature arrives about every 2 seconds.
+- Temperature is in whole degrees (17 to 79 °C seen). There is one temperature per probe, and no ambient temperature.
+- In hot water, the probe read 78 to 79 °C and a second thermometer of unknown accuracy also read 78 to 79 °C.
+- Battery values are multiples of 10 and jump back and forth: the box between 80 and 90, the probe between 60 and 80 within 40 seconds. The probe had read 100 about 7 minutes earlier. Smooth them before display.
+- Reading `F3F1` gave `00`, `10` or `0b`. In the hot water capture it stayed at `0b` from 8 seconds in, so it does not follow temperature. The meaning is unknown.
+
+Full UUIDs:
+
+| UUID | Properties |
+|------|------------|
+| `43f4b114-ca67-48e8-a46f-9a8ffeb7146a` | service |
+| `bf83f3f2-399a-414d-9035-ce64ceb3ff67` | notify |
+| `bf83f3f1-399a-414d-9035-ce64ceb3ff67` | read, write without response |
+
+There is also a second service, purpose unknown: `3345c2f0-6f36-45c5-8541-92f56728d5f3`. Its characteristics replace `c2f0` with:
+
+| Part | Properties | Value read |
+|------|------------|------------|
+| `c2f1` | read | 8 zero bytes |
+| `c2f2` | read, write without response | `00` |
+| `c2f3` | write without response | |
+| `c2f4` | read, write without response | 64 bytes, below |
+
+```
+0b ee 4e 7f 4c 6d dd 8f 76 9e bf 79 8d 59 8a 52
+16 17 3e a6 14 66 ed 52 01 f2 f2 52 10 15 7e 40
+df b5 63 97 86 aa 09 2a fa 61 5e f2 39 d5 b3 3a
+39 13 45 29 d5 6d 65 8d 89 67 a7 f6 4e f7 24 a0
+```
+
+These bytes may be unique to the device. In the hot water capture, `c2f1`, `c2f2` and `c2f4` were each read 85 times and never changed while the probe went from 17 to 79 °C and back to 22 °C, so none is a live temperature or signal reading. With mostly writable characteristics and a fixed 64-byte value, the service could be for firmware updates, authentication or factory setup, but that is a guess.
+
+The captures are in `tools/captures/`, one notification per line: `t` (Unix time), `uuid` and `hex`. The hot water capture also has `src`: `notify`, or `read` for characteristics that were read every few seconds. The ids are replaced: `02:00:00:00:00:01` is the box and `02:00:00:00:00:02` is the probe. Nothing else is changed.
+
 ## Models
 
 From the names, pictures and probe counts in the app.
@@ -68,4 +119,7 @@ It ignores changes of 5 seconds or less, counts down between readings, and shows
 ## Unknowns
 
 - How temperatures below 0 °C are sent. The app treats every value as unsigned.
-- Which frame types a given model sends. Type `10` only has 1 °C resolution.
+- Which frame types models other than `AIBBQLife` send. Type `10` only has 1 °C resolution.
+- When connection frames (`02`, `20`) are sent. None arrived in the captures, but the probe was not docked or undocked during one.
+- Accuracy against a trusted reference, and behaviour above 79 °C.
+- Whether commands work. None have been sent to a real device.

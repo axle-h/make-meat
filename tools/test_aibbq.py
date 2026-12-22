@@ -1,11 +1,14 @@
-"""Frames here are built from the decompiled app, not captured from a probe."""
+"""DecodeTest frames are built from the decompiled app. CaptureTest replays real captures."""
 
+import json
 import unittest
+from pathlib import Path
 
 from aibbq import decode
 
 ID = "a1 b2 c3 d4 e5 f6"
 MAC = "A1:B2:C3:D4:E5:F6"
+CAPTURES = Path(__file__).parent / "captures"
 
 
 def frame(kind, body):
@@ -44,6 +47,44 @@ class DecodeTest(unittest.TestCase):
         good = frame("10", "46")
         for bad in (b"", b"\xff", good[:-1], b"\x00" + good[1:], frame("99", "46"), frame("21", "01 5a")):
             self.assertIsNone(decode(bad), bad.hex())
+
+
+def replay(name):
+    lines = (CAPTURES / name).read_text(encoding="utf-8").splitlines()
+    rows = [json.loads(line) for line in lines]
+    return [decode(bytes.fromhex(r["hex"])) for r in rows if r.get("src", "notify") == "notify"]
+
+
+class CaptureTest(unittest.TestCase):
+    def test_docked_sends_only_box_battery(self):
+        readings = replay("aibbqlife-docked.jsonl")
+        self.assertEqual([(r.kind, r.battery_pct) for r in readings], [("box_battery", 80)] * 2)
+
+    def test_undocked(self):
+        readings = replay("aibbqlife-undocked.jsonl")
+        self.assertEqual(len(readings), 13)
+        self.assertNotIn(None, readings)
+
+        def values(kind, field):
+            return [getattr(r, field) for r in readings if r.kind == kind]
+
+        self.assertEqual(values("temperature", "temp_c"), [17, 17, 18, 19])
+        self.assertEqual(values("battery", "battery_pct"), [100, 100, 90])
+        self.assertEqual(values("box_battery", "battery_pct"), [80, 80, 90, 80, 90, 80])
+        self.assertEqual(
+            {r.probe_id for r in readings if r.kind in ("temperature", "battery")},
+            {"02:00:00:00:00:02"},
+        )
+
+    def test_hot_water(self):
+        readings = replay("aibbqlife-hot-water.jsonl")
+        self.assertEqual(len(readings), 96)
+        self.assertNotIn(None, readings)
+        temps = [r.temp_c for r in readings if r.kind == "temperature"]
+        peak = temps.index(max(temps))
+        self.assertEqual((temps[0], temps[peak], temps[-1]), (17, 79, 22))
+        self.assertEqual(temps[: peak + 1], sorted(temps[: peak + 1]))
+        self.assertEqual(temps[peak:], sorted(temps[peak:], reverse=True))
 
 
 if __name__ == "__main__":
